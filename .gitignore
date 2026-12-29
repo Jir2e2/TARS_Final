@@ -34,6 +34,8 @@ ui/
 .playwright-mcp/
 /*.png
 !icon.png
+STAGE*_REPORT.md
+промпт.md
 
 # Система и редакторы
 .DS_Store
