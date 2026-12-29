@@ -1,0 +1,305 @@
+/* Экраны: настройки, справка, диагностика, телефон, файлы, онбординг. */
+
+.panel { padding: 16px 14px 40px; }
+.panel > header { margin-bottom: 14px; }
+.panel .lede { color: var(--text-dim); max-width: 780px; }
+
+.sections { display: grid; gap: 10px; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.sections button { text-align: left; }
+
+.section-body { margin-top: 14px; }
+
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 6px 14px; }
+.kv dt { color: var(--text-dim); }
+.kv dd { margin: 0; }
+
+/* QR-коды */
+.qr-grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+.qr-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px; text-align: center;
+}
+.qr-card img {
+  width: 100%; max-width: 260px; background: #FFFFFF;
+  border-radius: var(--radius-sm); padding: 8px;
+}
+.qr-card .qr-note { margin-top: 6px; font-size: 13px; }
+.qr-card .url { margin-top: 8px; font-size: 13px; overflow-wrap: anywhere; }
+.qr-card .url a.link,
+.check-row .url a.link {
+  color: var(--accent);
+  text-decoration: underline;
+  word-break: break-word;
+}
+.qr-card .url a.link:hover,
+.check-row .url a.link:hover { text-decoration: none; opacity: 0.85; }
+.qr-card.unavailable { opacity: 0.65; }
+.qr-card .placeholder {
+  height: 180px; display: flex; flex-direction: column; gap: 8px;
+  align-items: center; justify-content: center;
+  border: 1px dashed var(--border); border-radius: var(--radius-sm);
+  color: var(--text-dim); font-size: 13px; padding: 12px;
+}
+
+/* PIN для телефона */
+.pin-card { text-align: center; }
+.pin-card .pin-label { color: var(--text-dim); font-size: 14px; }
+.pin-card .pin-digits {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 56px; font-weight: 700; letter-spacing: 0.18em;
+  line-height: 1.1; margin: 6px 0 10px; color: var(--accent);
+}
+.pin-card .pin-digits.masked { color: var(--text-dim); }
+
+/* Состояние туннеля и проверка связи */
+.tunnel-state { margin: 10px 0 0; font-size: 14px; }
+.tunnel-state.ok { color: var(--accent); }
+.tunnel-state.wait { color: var(--warn); }
+.tunnel-state.bad { color: var(--error); }
+.check-list { margin-top: 12px; display: grid; gap: 10px; }
+.check-row { display: flex; gap: 10px; align-items: flex-start; }
+.check-row .mark { font-size: 18px; font-weight: 700; }
+.check-row .mark.ok { color: var(--accent); }
+.check-row .mark.bad { color: var(--error); }
+.check-row .url { font-family: ui-monospace, "Cascadia Mono", Consolas, monospace; font-size: 13px; overflow-wrap: anywhere; }
+.check-row .sub { font-size: 13px; margin-top: 2px; }
+
+.progress {
+  height: 10px; background: var(--bg); border: 1px solid var(--border);
+  border-radius: 999px; overflow: hidden;
+}
+.progress > span { display: block; height: 100%; background: var(--accent); width: 0; transition: width 200ms ease; }
+
+/* Справка */
+.guide-index { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
+.guide-index button { min-height: 40px; }
+.guide-section h2 { margin-bottom: 6px; }
+.guide-examples { display: flex; flex-direction: column; gap: 8px; }
+.guide-examples button {
+  text-align: left; display: flex; gap: 10px; align-items: center;
+}
+.guide-list { margin: 0; padding-left: 20px; }
+.guide-list li { margin-bottom: 6px; overflow-wrap: anywhere; }
+.callout {
+  border-left: 4px solid var(--warn); background: var(--muted);
+  padding: 10px 12px; border-radius: var(--radius-sm); margin: 10px 0;
+}
+
+/* Диагностика */
+.check {
+  display: flex; gap: 10px; align-items: flex-start;
+  background: var(--surface); border: 1px solid var(--border);
+  border-left-width: 4px; border-radius: var(--radius); padding: 12px;
+}
+.check.ok { border-left-color: var(--accent); }
+.check.warn { border-left-color: var(--warn); }
+.check.error { border-left-color: var(--error); }
+.check .body { flex: 1; }
+.check .hint { color: var(--text-dim); font-size: 13px; margin-top: 4px; }
+
+/* Файлы: карточки заполняют ширину экрана сеткой */
+.files-list {
+  display: grid; gap: 10px;
+  grid-template-columns: repeat(auto-fill, minmax(min(300px, 100%), 1fr));
+}
+.files-list > .msg {
+  max-width: 100%; padding: 0;
+  border: 0; background: transparent; border-radius: 0;
+  white-space: normal;
+}
+.files-list .artifact { max-width: 100%; }
+.files-list .actions button { min-height: 36px; }
+@media (min-width: 560px) {
+  .files-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (min-width: 1000px) {
+  .files-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+
+/* Мастер настройки при первом запуске */
+.wiz-steps {
+  display: grid; gap: 8px; margin: 0 0 14px; padding: 0;
+  grid-template-columns: 1fr; list-style: none;
+}
+.wiz-step {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+  cursor: pointer; text-align: left; min-width: 0;
+}
+.wiz-step:hover { background: var(--muted); }
+.wiz-step.current { border-color: var(--accent); }
+.wiz-step.done { border-color: var(--accent); color: var(--text-dim); }
+.wiz-step .wiz-num {
+  flex: none; width: 26px; height: 26px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--text-dim);
+  display: inline-flex; align-items: center; justify-content: center;
+  font-size: 13px; font-weight: 600;
+}
+.wiz-step.current .wiz-num { border-color: var(--accent); color: var(--accent); }
+.wiz-step.done .wiz-num { border-color: var(--accent); color: var(--accent-ink); background: var(--accent); }
+.wiz-step-title { font-weight: 500; overflow-wrap: anywhere; }
+.wiz-group { display: grid; gap: 10px; margin-top: 12px; }
+.wiz-check {
+  background: var(--bg); border: 1px solid var(--border);
+  border-left-width: 4px; border-radius: var(--radius-sm); padding: 12px;
+}
+.wiz-check.ok { border-left-color: var(--accent); }
+.wiz-check.warn { border-left-color: var(--warn); }
+.wiz-check.error { border-left-color: var(--error); }
+.wiz-check .wiz-check-title { overflow-wrap: anywhere; }
+.wiz-check .icon { margin-right: 2px; }
+.wiz-check .icon.ok { color: var(--accent); }
+.wiz-check .icon.warn { color: var(--warn); }
+.wiz-check .icon.error { color: var(--error); }
+.wiz-fix {
+  color: var(--text); font-size: 13px; margin: 6px 0 10px;
+  background: var(--muted); border-radius: var(--radius-sm);
+  padding: 8px 10px; overflow-wrap: anywhere;
+}
+.wiz-fix[hidden] { display: none; }
+.wiz-fix-label { color: var(--warn); font-weight: 600; margin-right: 6px; }
+.wiz-actions { margin-top: 2px; }
+.wiz-actions button, .wiz-actions a { min-height: 40px; }
+@media (min-width: 720px) {
+  .wiz-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Онбординг и PIN-экран */
+.onboard { max-width: 620px; margin: 0 auto; }
+.steps { display: flex; gap: 8px; margin-bottom: 14px; }
+.steps span {
+  flex: 1; height: 6px; border-radius: 999px; background: var(--border);
+}
+.steps span.done { background: var(--accent); }
+.gate { max-width: 420px; margin: 16vh auto 0; text-align: center; }
+.gate input { text-align: center; letter-spacing: 0.5em; font-size: 24px; max-width: 220px; }
+
+/* Форма настроек */
+.form-grid { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); }
+
+/* Дни недели расписания: ряд переключателей вместо текста «1,2,3,4,5». */
+.day-label { display: block; margin-bottom: 6px; color: var(--text-dim); font-size: 13px; }
+.day-pick { display: flex; flex-wrap: wrap; gap: 6px; }
+.day-chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 40px; padding: 6px 12px;
+  border: 1px solid var(--border); border-radius: 999px;
+  background: var(--bg); color: var(--text); font-size: 13px; cursor: pointer;
+}
+.day-chip:has(input:checked) { border-color: var(--accent-line); background: var(--accent-soft); }
+.day-chip input { width: 16px; height: 16px; accent-color: var(--accent); }
+.list { display: flex; flex-direction: column; gap: 8px; }
+.list .item {
+  display: flex; gap: 10px; align-items: center;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px;
+}
+.list .item .body { flex: 1; min-width: 0; }
+.list .item .title { font-weight: 500; }
+.list .item .sub { color: var(--text-dim); font-size: 13px; }
+.list .item button { min-height: 40px; }
+
+@media (max-width: 768px) {
+  .panel { padding: 12px 10px 32px; }
+  .qr-card img { max-width: 200px; }
+  .kv { grid-template-columns: 1fr; gap: 2px; }
+}
+
+/* Инструменты субагента: список флажков с поиском */
+.tool-pick {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 8px;
+}
+.tool-pick .tool-search { max-width: 280px; min-height: 40px; margin-bottom: 8px; }
+.tool-rows {
+  max-height: 280px; overflow-y: auto; overflow-x: hidden;
+  display: flex; flex-direction: column; gap: 2px;
+}
+.tool-row {
+  display: flex; align-items: center; gap: 8px;
+  margin: 0; padding: 4px 6px; border-radius: var(--radius-sm);
+  font-size: 13px; color: var(--text); cursor: pointer;
+}
+.tool-row:hover { background: var(--muted); }
+.tool-row:focus-within { box-shadow: var(--ring); }
+.tool-row[hidden] { display: none; }
+.tool-row input[type="checkbox"] { margin: 0; }
+.tool-row .tool-name {
+  flex: none; max-width: 170px; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+}
+.tool-row .tool-desc {
+  flex: 1; min-width: 0; overflow: hidden;
+  text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text-dim); font-size: 13px;
+}
+.tool-row .badge { flex: none; }
+.tool-pick .tool-note { margin: 6px 0 0; }
+
+@media (max-width: 520px) {
+  .tool-row .tool-name { max-width: 120px; }
+}
+
+/* Сессии субагентов: фильтр, карточки запусков и текст одной сессии */
+.runs-filter {
+  display: flex; gap: 10px; align-items: center;
+  flex-wrap: wrap; margin-bottom: 10px;
+}
+.runs-filter input { max-width: 280px; min-height: 40px; }
+.runs-filter .runs-count { color: var(--text-dim); font-size: 13px; }
+.runs-list .item { cursor: pointer; }
+.runs-list .item:hover { border-color: var(--accent); }
+.runs-list .item .title {
+  display: flex; flex-wrap: wrap; gap: 6px; align-items: center;
+}
+.runs-list .item .sub { overflow-wrap: anywhere; }
+.runs-list .item .meta { overflow-wrap: anywhere; }
+
+/* Текст одной сессии: шапка, задача, шаги с инструментами, отчёт. */
+.session-head { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; }
+.session-head .session-back { align-self: flex-start; min-height: 40px; }
+.session-title-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.session-title { margin: 0; }
+.session-meta { margin: 0; }
+.session-block {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 14px; margin-top: 14px;
+}
+.session-block > h2 { font-size: 15px; margin-bottom: 8px; }
+.session-block[hidden] { display: none; }
+.session-task, .session-report, .session-error-text {
+  white-space: pre-wrap; overflow-wrap: anywhere; margin: 0;
+}
+.session-report { color: var(--text); }
+.session-steps {
+  display: flex; flex-direction: column; gap: 10px;
+  margin: 0; padding: 0; list-style: none;
+}
+.session-step {
+  background: var(--bg); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); padding: 10px 12px;
+}
+.session-step .step-head {
+  display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+  margin-bottom: 4px;
+}
+.session-step .step-num { color: var(--text-dim); font-size: 13px; }
+.session-step .step-tool {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px; color: var(--accent); overflow-wrap: anywhere;
+}
+.session-step .step-args {
+  font-family: ui-monospace, "Cascadia Mono", Consolas, monospace;
+  font-size: 13px; color: var(--text-dim);
+  white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.session-step .step-arg + .step-arg { margin-top: 2px; }
+.session-step .step-output {
+  white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 6px;
+  font-size: 14px;
+}
+@media (max-width: 768px) {
+  .session-block { padding: 12px; }
+}

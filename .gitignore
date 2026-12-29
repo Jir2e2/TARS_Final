@@ -1,0 +1,42 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.pytest_cache/
+.mypy_cache/
+
+# Node
+node_modules/
+
+# Секреты и локальные данные
+.env
+.env.*
+!.env.example
+*.env
+keys.env
+secret.key
+*.db
+Data/
+
+# Сборка и запуск
+build/
+dist/
+*.spec
+*.log
+chat_export/
+ui/
+
+# Инструменты и артефакты проверок
+.opencode/
+.playwright-mcp/
+/*.png
+!icon.png
+
+# Система и редакторы
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

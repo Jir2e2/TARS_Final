@@ -1,0 +1,647 @@
+/* Экран чата: сообщения, ввод, живой свод шагов, карточки. */
+
+/* Прозрачные оттенки от существующего --accent: новых цветов не вводим. */
+:root {
+  --accent-soft: rgba(62, 207, 142, 0.10);
+  --accent-line: rgba(62, 207, 142, 0.32);
+}
+
+/* Экран чата занимает весь рост окна: сообщения скроллятся, ввод прижат к низу. */
+.screen.screen-chat { overflow: hidden; }
+
+/* Ссылки в ответах модели: видны и нажимаются. */
+.msg .content a.link {
+  color: var(--accent);
+  text-decoration: underline;
+  word-break: break-word;
+}
+.msg .content a.link:hover { text-decoration: none; opacity: 0.85; }
+
+/* Ссылки в своде шагов, карточках вопросов и результатах поиска. */
+.live .line a.link,
+.confirm .question a.link,
+.confirm .reason a.link,
+.search-snippet a.link,
+.msg.compact a.link {
+  color: var(--accent);
+  text-decoration: underline;
+  word-break: break-word;
+}
+.live .line a.link:hover,
+.confirm .question a.link:hover,
+.confirm .reason a.link:hover,
+.search-snippet a.link:hover {
+  text-decoration: none;
+  opacity: 0.85;
+}
+
+/* Сводка после сжатия сессии: видна, чем заменены старые сообщения. */
+.msg.compact { border-left-color: var(--warn); }
+
+.chat { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+
+/* Панель управления над списком сообщений: одна строка, все кнопки
+   всегда на месте. Списки при нехватке места ужимаются и режут текст
+   с многоточием, а кнопки не сжимаются и не прячутся. На узких экранах
+   (медиа-запрос ниже) панель переносится на две строки. */
+.chat-toolbar {
+  display: flex; gap: 8px; align-items: center; flex-wrap: nowrap;
+  padding: 8px 14px; border-bottom: 1px solid var(--border);
+  background: var(--surface);
+  min-height: 48px;
+}
+.chat-toolbar::-webkit-scrollbar { display: none; }
+.chat-toolbar .spacer { margin-left: auto; }
+.chat-toolbar label {
+  margin: 0; font-size: 12px; white-space: nowrap;
+  color: var(--text-dim);
+}
+.chat-toolbar select {
+  width: auto; min-width: 0; padding: 6px 8px; min-height: 34px;
+  font-size: 13px; flex: 0 1 auto;
+}
+#mode { max-width: 104px; }
+#depth { max-width: 108px; }
+.agent-pick { max-width: 220px; }
+#model { max-width: 180px; }
+#chat-select { max-width: 168px; }
+#new-chat { flex: none; padding: 6px 10px; min-height: 34px; font-size: 13px; }
+/* Удаление чата: рядом с «Новый чат», но предупреждающего цвета. */
+#chat-manage {
+  flex: none; padding: 6px 10px; min-height: 34px; font-size: 13px;
+  display: inline-flex; align-items: center; gap: 6px; white-space: nowrap;
+  color: var(--error); border-color: var(--error); background: transparent;
+}
+#chat-manage:hover { background: rgba(239, 68, 68, 0.12); }
+#chat-manage .icon { margin-right: 0; }
+
+/* Выбор субагента: кнопка как список плюс свой список в конце страницы.
+   Список открывается вниз или вверх и всегда остаётся внутри экрана.
+   Контейнер может ужиматься (min-width: 0), но не в ноль: кнопка внутри
+   ограничена max-width и режет текст с многоточием. */
+.agent-pick { flex: 0 1 auto; min-width: 0; }
+.agent-pick-btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  width: auto; min-width: 0; max-width: 220px; min-height: 34px; padding: 6px 8px;
+  font-size: 13px; background: var(--bg); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  cursor: pointer; text-align: left;
+}
+.agent-pick-btn:hover { background: #2F394E; }
+.agent-pick-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.agent-pick-arrow { color: var(--text-dim); transform: rotate(90deg); }
+.agent-pick-btn.open .agent-pick-arrow { transform: rotate(-90deg); }
+.agent-list {
+  position: fixed; z-index: 80; margin: 0; padding: 4px;
+  list-style: none; overflow-x: hidden; overflow-y: auto;
+  max-width: calc(100vw - 16px);
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius-sm); box-shadow: var(--shadow);
+  font-size: 13px;
+}
+.agent-list[hidden] { display: none; }
+.agent-option {
+  padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.agent-option:hover, .agent-option.active { background: var(--muted); }
+.agent-option.chosen { color: var(--accent); }
+
+/* Вертикальная черта между группами управления */
+.chat-toolbar .rule { width: 1px; align-self: stretch; background: var(--border);
+  flex: none; margin: 2px 4px; }
+
+/* Индикатор контекста: кольцо с процентом и числами токенов. */
+.ctx {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 34px; padding: 4px 8px; border-radius: 999px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text); font-size: 12px; white-space: nowrap;
+}
+.ctx:hover { background: var(--muted); border-color: var(--accent-line); }
+.ctx-ring { width: 22px; height: 22px; flex: none; transform: rotate(-90deg); }
+.ctx-track { fill: none; stroke: var(--border); stroke-width: 3; }
+.ctx-bar {
+  fill: none; stroke: var(--accent); stroke-width: 3; stroke-linecap: round;
+  stroke-dasharray: 97.4; stroke-dashoffset: 97.4;
+  transition: stroke-dashoffset 200ms ease;
+}
+.ctx-num { font-variant-numeric: tabular-nums; }
+.ctx-pct { color: var(--text-dim); font-variant-numeric: tabular-nums; }
+
+/* Расход денег за чат: кнопка рядом с кольцом контекста, те же габариты. */
+.cost {
+  flex: none; display: inline-flex; align-items: center; gap: 6px;
+  min-height: 34px; padding: 4px 8px; border-radius: 999px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text); font-size: 12px; white-space: nowrap;
+  cursor: pointer;
+}
+.cost:hover { background: var(--muted); border-color: var(--accent-line); }
+.cost-sum { font-variant-numeric: tabular-nums; }
+/* Платный расход заметен: число подсвечиваем акцентом. */
+.cost.spent { border-color: var(--accent-line); }
+.cost.spent .cost-sum { color: var(--accent); }
+
+/* Глубина размышлений этого ходу: программа выбирает её сама и пишет
+   причину. Подпись ужимается, длинная причина режется, полный текст
+   остаётся в подсказке. */
+.depth-note {
+  flex: 0 1 auto; align-self: center; min-width: 0; max-width: 34ch;
+  padding: 4px 10px; border: 1px solid var(--border); border-radius: 999px;
+  background: transparent; color: var(--text-dim); font-size: 12px;
+  line-height: 1.3; white-space: nowrap; overflow: hidden;
+  text-overflow: ellipsis;
+}
+.depth-note[hidden] { display: none; }
+.depth-note:hover { border-color: var(--accent-line); color: var(--text); }
+
+/* На узком экране остаются кольцо и процент: числам места не хватает. */
+@media (max-width: 480px) {
+  .ctx { padding: 4px 6px; gap: 4px; }
+  .ctx-num { display: none; }
+  /* Расход на узком экране: значок рублей остаётся, число уходит. */
+  .cost-sum { display: none; }
+  /* Кнопке удаления хватает значка: надписям в ряду не хватает места. */
+  #chat-manage span { display: none; }
+}
+
+/* Окно «Сессия»: две колонки, слева подписи, справа числа. */
+.ctx-grid {
+  display: grid; grid-template-columns: auto auto;
+  gap: 6px 16px; margin: 0; align-items: baseline;
+}
+.ctx-grid dt { color: var(--text-dim); }
+.ctx-grid dd {
+  margin: 0; text-align: right; color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+@media (max-width: 480px) {
+  .ctx-grid { grid-template-columns: auto; }
+  .ctx-grid dd { text-align: left; }
+}
+
+/* Окно «Сессия»: флажок своего сжатия под числами. */
+.ctx-toggle {
+  display: flex; align-items: center; gap: 8px;
+  margin-top: 12px; font-size: 13px; color: var(--text-dim);
+  cursor: pointer;
+}
+.ctx-toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+@media (max-width: 999px) {
+  .chat-toolbar { flex-wrap: wrap; overflow-x: visible; row-gap: 6px; }
+  .chat-toolbar label { position: absolute; width: 1px; height: 1px;
+    padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0);
+    white-space: nowrap; border: 0; }
+  .chat-toolbar .rule { display: none; }
+  .chat-toolbar .spacer { display: none; }
+  /* Два ряда, а не четыре: список управления становится уже. */
+  #mode { max-width: 90px; }
+  #depth { max-width: 92px; }
+  .agent-pick { max-width: 150px; }
+  #model { max-width: 112px; }
+  #chat-select { max-width: 112px; }
+  .depth-note { max-width: 20ch; }
+  #new-chat { padding: 6px 8px; }
+  #chat-manage { padding: 6px 8px; }
+  /* Элементы управления не мельче 36 px: попадать пальцем. */
+  .chat-toolbar select, .chat-toolbar .agent-pick-btn,
+  .chat-toolbar #new-chat, .chat-toolbar #chat-manage,
+  .chat-toolbar .ctx, .chat-toolbar .cost {
+    min-height: 36px;
+  }
+}
+
+.messages {
+  flex: 1; min-height: 0; overflow-y: auto; padding: 14px;
+  display: flex; flex-direction: column; gap: 10px;
+  /* Колонка растёт с шириной экрана: на широком мониторе сообщения
+     не сжаты в узкую полосу, на телефоне занимают всю ширину. */
+  width: 100%; max-width: min(1180px, 100%); margin: 0 auto;
+}
+
+/* Место для поля ввода: всегда внизу экрана, рядом со списком сообщений. */
+.composer-host { flex: none; }
+
+/* На экране чата тосты стоят над полем ввода, а не поверх кнопок отправки. */
+#screen.screen-chat ~ #toasts { bottom: calc(var(--composer-h, 120px) + 14px); }
+
+.msg {
+  max-width: min(760px, 92%);
+  padding: 10px 12px;
+  border-radius: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  user-select: text;
+  -webkit-user-select: text;
+}
+.msg.user {
+  align-self: flex-end;
+  background: var(--accent-soft);
+  border: 1px solid var(--accent-line);
+}
+.msg.agent {
+  align-self: flex-start;
+  background: transparent;
+  border: 0;
+  border-left: 2px solid var(--border);
+  border-radius: 0;
+  padding: 4px 0 4px 12px;
+}
+.msg .who { display: block; font-size: 12px; color: var(--text-dim); margin-bottom: 4px; }
+.msg .files { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+.msg .chip {
+  display: inline-flex; align-items: center; gap: 6px; max-width: 100%;
+  background: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 3px 10px; font-size: 12px;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+/* Пустой чат: заголовок, примеры запросов, подсказка про вложения */
+.empty-state {
+  margin: auto; padding: 24px 8px;
+  display: flex; flex-direction: column; align-items: center;
+  gap: 16px; text-align: center;
+  max-width: 640px; width: 100%;
+}
+.empty-title { font-size: 20px; font-weight: 500; color: var(--text); }
+.empty-chips {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
+}
+.empty-chip {
+  min-height: 36px; padding: 7px 14px; font-size: 13px;
+  border-radius: 999px; background: var(--surface);
+  color: var(--text); white-space: nowrap;
+}
+/* На узком экране примеры встают в три колонки, а не в одну длинную строку. */
+@media (max-width: 768px) {
+  .empty-chips { width: 100%; }
+  .empty-chip {
+    white-space: normal; max-width: calc((100% - 16px) / 3);
+    padding: 7px 8px; font-size: 12px; text-align: center;
+    border-radius: var(--radius-sm);
+  }
+}
+.empty-chip:hover { background: var(--muted); border-color: var(--accent-line); }
+.empty-hint { font-size: 13px; color: var(--text-dim); margin: 0; }
+
+/* Живой свод шагов агента: свёрнут в одну тихую строку */
+.live {
+  align-self: stretch; max-width: none;
+  background: var(--muted);
+  border: 1px solid var(--border);
+}
+.live > summary {
+  color: var(--text-dim); font-size: 13px; min-height: 28px;
+  display: flex; align-items: center; gap: 6px;
+}
+.live > summary::-webkit-details-marker { display: none; }
+.live > summary::before {
+  content: "›"; display: inline-block; color: var(--text-dim);
+  transform: rotate(0deg); transition: transform 160ms ease;
+  font-size: 16px; line-height: 1; width: 10px;
+}
+.live[open] > summary::before { transform: rotate(90deg); }
+.live .lines {
+  margin-top: 8px; max-height: 320px; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 4px;
+}
+.live .line { font-size: 12px; color: var(--text-dim); }
+
+/* Вывод инструмента: тихая строка с началом ответа программы. */
+.live .line.out {
+  font-size: 11px; color: var(--text-dim); opacity: 0.75;
+  padding-left: 12px; border-left: 2px solid var(--border);
+  margin: 2px 0 4px; white-space: pre-wrap; word-break: break-word;
+}
+.live .line.tool { color: var(--accent); }
+.live .line.error { color: var(--error); }
+.live .line.compact { color: var(--warn); }
+
+/* Размышления агента */
+.think { background: #1A2030; border-style: dashed; }
+.think summary { color: var(--text-dim); }
+
+/* Карточка подтверждения */
+.confirm {
+  align-self: stretch; max-width: none;
+  border: 1px solid var(--warn); background: #1E1A11;
+}
+.confirm .actions { margin-top: 10px; display: flex; gap: 8px; }
+.confirm button { min-height: 46px; }
+
+/* Карточка файла */
+.artifact {
+  display: flex; gap: 10px; align-items: center;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 10px; max-width: 640px;
+}
+.artifact .thumb {
+  width: 56px; height: 56px; border-radius: var(--radius-sm);
+  background: var(--bg); display: flex; align-items: center; justify-content: center;
+  overflow: hidden; flex: none;
+}
+.artifact .thumb img { width: 100%; height: 100%; object-fit: cover; }
+.artifact .body { flex: 1; min-width: 0; }
+.artifact .name {
+  font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.artifact .actions { display: flex; gap: 6px; flex-wrap: wrap; }
+.artifact .actions button { min-height: 40px; padding: 6px 10px; }
+
+/* Панель ввода */
+.composer {
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+}
+.composer .attachments {
+  display: flex; gap: 6px; flex-wrap: wrap;
+  max-width: min(1180px, 100%); margin: 0 auto 8px;
+}
+.chip {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: var(--muted); border: 1px solid var(--border);
+  border-radius: 999px; padding: 4px 10px; font-size: 13px;
+}
+.chip button { min-height: 26px; padding: 0 6px; border: 0; background: transparent; }
+
+.composer .line {
+  display: flex; gap: 8px; align-items: flex-end;
+  max-width: min(1180px, 100%); margin: 0 auto;
+}
+.composer textarea {
+  flex: 1; min-width: 0; min-height: 48px; max-height: 180px; resize: none;
+}
+/* Кнопки ряда одной высоты, отправка зелёная и последняя справа */
+.composer .line button {
+  flex: none; width: 48px; min-width: 48px; height: 48px; padding: 0;
+  display: inline-flex; align-items: center; justify-content: center;
+}
+.composer .line button .icon { margin-right: 0; }
+/* Скрытая кнопка остаётся скрытой: specificity выше общей rules для кнопок. */
+.composer .line button[hidden] { display: none; }
+/* Пока открыта голосовая панель, обычный ряд кнопок скрыт. */
+.composer .line[hidden] { display: none; }
+
+/* Файл перетаскивают в чат: панель ввода подсвечивается рамкой. */
+.composer.drag-over {
+  outline: 2px dashed var(--accent);
+  outline-offset: -6px;
+  background: var(--accent-soft);
+}
+
+/* Голосовой ввод: панель внутри поля ввода вместо обычного ряда кнопок. */
+.voice {
+  --voice-grad: linear-gradient(90deg, #E7DEFF 0%, #FFFFFF 45%, #327DFF 100%);
+  max-width: min(1180px, 100%);
+  margin: 0 auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 10px 12px;
+}
+.voice[hidden] { display: none; }
+.voice-live, .voice-done {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.voice-live[hidden], .voice-done[hidden] { display: none; }
+.voice-side {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  color: var(--text-dim);
+}
+.voice-timer {
+  font-variant-numeric: tabular-nums;
+  font-size: 15px;
+  color: var(--text);
+  min-width: 48px;
+}
+.voice-note { flex: none; font-size: 13px; color: var(--text-dim); }
+.voice-note[hidden] { display: none; }
+
+/* Полоски громкости: одна градиентная заливка, у каждой меняется только высота. */
+.voice-bars {
+  flex: 1;
+  min-width: 0;
+  max-width: 420px;
+  margin: 0 auto;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2.5px;
+  overflow: hidden;
+}
+.voice-bars[hidden] { display: none; }
+.voice-bars span {
+  display: block;
+  width: 12px;
+  min-width: 2px;
+  height: 4px;
+  flex: 0 1 auto;
+  border-radius: 999px;
+  background-image: var(--voice-grad);
+  background-size: 420px 100%;
+  background-repeat: no-repeat;
+  will-change: height;
+}
+.voice-btn {
+  width: 44px;
+  min-width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #0B1120;
+  border: 1px solid var(--border);
+  color: #FFFFFF;
+  flex: none;
+}
+.voice-btn:hover { background: #1B2334; }
+.voice-btn[hidden] { display: none; }
+.voice-btn .icon { margin-right: 0; }
+/* «Отправить» в результате: синяя таблетка со значком и подписью. */
+.voice-btn.send {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  padding: 8px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  border-radius: 999px;
+  background: #327DFF;
+  border: 1px solid #327DFF;
+  color: #FFFFFF;
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.voice-btn.send:hover { background: #327DFF; filter: brightness(1.08); }
+.voice-btn.send .icon { flex: none; margin-right: 0; }
+
+/* Кнопки записи подписаны словами: «Стоп» и «Отмена» без угадывания значка. */
+.voice-btn.pill {
+  width: auto;
+  min-width: 0;
+  height: 44px;
+  padding: 0 16px;
+  gap: 8px;
+  border-radius: 999px;
+  font-size: 14px;
+  line-height: 1;
+}
+.voice-btn.pill .icon { flex: none; }
+.voice-btn.pill.danger { border-color: var(--error); color: var(--error); }
+.voice-btn.pill.danger:hover { background: rgba(239, 68, 68, 0.12); }
+/* «Отмена» в виде результата: текстовая кнопка, не кружок. */
+.voice-btn.text {
+  width: auto;
+  min-width: 0;
+  height: auto;
+  min-height: 44px;
+  padding: 8px 12px;
+  display: inline-flex;
+  align-items: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--text-dim);
+  font-size: 14px;
+  line-height: 1;
+  white-space: nowrap;
+}
+.voice-btn.text:hover { background: var(--muted); color: var(--error); }
+/* Две кнопки результата стоят рядом: без наложения и без обрезки. */
+.voice-buttons {
+  margin-left: auto;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: none;
+}
+
+/* Распознанный текст: до четырёх строк со прокруткой. */
+.voice-result {
+  flex: 1;
+  min-width: 0;
+  max-height: 6.4em;
+  overflow-y: auto;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--text);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.voice-result .voice-interim { color: var(--text-dim); }
+
+@media (max-width: 600px) {
+  .voice-bars { height: 28px; gap: 2px; }
+  .voice-timer { min-width: 42px; font-size: 14px; }
+  .voice-btn { width: 40px; min-width: 40px; height: 40px; }
+  .voice-result { max-height: 5.6em; font-size: 14px; }
+}
+
+/* Меню по «/» и «@» */
+.suggest {
+  position: absolute; left: 14px; right: 14px; bottom: 100%;
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  margin-bottom: 8px; overflow: hidden; z-index: 20;
+}
+.suggest[hidden] { display: none; }
+.suggest .item {
+  padding: 10px 12px; cursor: pointer; display: flex; gap: 8px;
+  align-items: center; min-height: 44px;
+}
+.suggest .item:hover, .suggest .item.active { background: var(--muted); }
+.suggest .item .hint { margin-left: auto; color: var(--text-dim); font-size: 12px; }
+
+.composer-wrap { position: relative; max-width: min(1180px, 100%); margin: 0 auto; }
+
+@media (max-width: 768px) {
+  .messages { padding: 10px; }
+  .msg { max-width: 96%; }
+  .composer { padding: 8px 10px calc(8px + env(safe-area-inset-bottom)); }
+  .artifact { max-width: 100%; }
+  .msg .chip { font-size: 11px; padding: 3px 8px; }
+  .composer .chip .name { max-width: 46vw; overflow: hidden; text-overflow: ellipsis; }
+}
+
+/* Поиск по чатам: кнопка в ряду управления, панель над сообщениями. */
+#chat-find {
+  flex: none; padding: 6px 10px; min-height: 34px; font-size: 13px;
+  display: inline-flex; align-items: center; color: var(--text-dim);
+}
+#chat-find:hover { color: var(--text); border-color: var(--accent-line); }
+#chat-find .icon { margin-right: 0; }
+/* Скачивание переписки: кнопка с иконкой рядом с управлением чатом. */
+#chat-export {
+  flex: none; padding: 6px 10px; min-height: 34px; font-size: 13px;
+  display: inline-flex; align-items: center; color: var(--text-dim);
+}
+#chat-export:hover { color: var(--text); border-color: var(--accent-line); }
+#chat-export .icon { margin-right: 0; }
+.chat-search {
+  flex: none; border-bottom: 1px solid var(--border);
+  background: var(--surface); padding: 8px 14px;
+}
+.chat-search[hidden] { display: none; }
+.chat-search-row { display: flex; align-items: center; gap: 8px; }
+.chat-search-row > .icon { color: var(--text-dim); }
+.chat-search-row input { flex: 1; min-width: 0; min-height: 34px; font-size: 13px; }
+.chat-search-count { font-size: 12px; color: var(--text-dim); white-space: nowrap; }
+.chat-search-row button {
+  flex: none; min-height: 34px; min-width: 34px; padding: 6px;
+  display: inline-flex; align-items: center; justify-content: center;
+  color: var(--text-dim);
+}
+.chat-search-row button:hover { color: var(--text); background: var(--muted); }
+.chat-search-row button .icon { margin-right: 0; }
+.chat-search-results {
+  margin-top: 8px; max-height: 40vh; overflow-y: auto;
+  display: flex; flex-direction: column; gap: 6px;
+}
+.search-row {
+  display: flex; flex-direction: column; gap: 2px; text-align: left;
+  padding: 8px 10px; min-height: 44px; font-size: 13px;
+  border: 1px solid var(--border); border-radius: var(--radius-sm);
+  background: var(--muted); color: var(--text);
+}
+.search-row:hover { border-color: var(--accent-line); }
+.search-head { display: flex; justify-content: space-between; gap: 8px; }
+.search-chat { font-weight: 600; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; }
+.search-time { color: var(--text-dim); font-size: 12px; white-space: nowrap; }
+.search-snippet { color: var(--text-dim); white-space: pre-wrap; overflow-wrap: anywhere; }
+.search-role {
+  align-self: flex-start; font-size: 11px; color: var(--text-dim);
+  border: 1px solid var(--border); border-radius: 999px; padding: 1px 8px;
+}
+.search-empty { margin: 4px 0; font-size: 13px; color: var(--text-dim); }
+
+/* Повторный ответ: кнопка под последним ответом агента. */
+.regen { margin-top: 6px; }
+.regen button {
+  display: inline-flex; align-items: center; gap: 6px;
+  min-height: 30px; padding: 4px 10px; font-size: 12px;
+  color: var(--text-dim); border: 1px solid var(--border);
+  border-radius: 999px; background: transparent;
+}
+.regen button:hover {
+  color: var(--text); border-color: var(--accent-line); background: var(--muted);
+}
+.regen .icon { margin-right: 0; width: 14px; height: 14px; }
+
+/* Найденное сообщение светится, пока не снимут класс. */
+.msg { transition: background 200ms ease, box-shadow 200ms ease; }
+.msg.hit { background: var(--accent-soft); box-shadow: 0 0 0 2px var(--accent-line); }
